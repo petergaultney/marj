@@ -1,3 +1,4 @@
+import json
 import re
 import textwrap
 
@@ -32,6 +33,13 @@ def test_a_python_selection_grows_to_whole_lines_with_the_code_s_indent() -> Non
         comment_id="SleepRib",
     )
 
+    quote = {
+        "exact": "x:\n        return 1",
+        "prefix": "    if ",
+        "suffix": "\n",
+        "start": 7,
+    }
+    record = json.dumps(json.loads(_RECORD) | {"quote": quote})
     assert edits.apply(text, result.edits) == textwrap.dedent(
         f"""\
         def f():
@@ -42,7 +50,7 @@ def test_a_python_selection_grows_to_whole_lines_with_the_code_s_indent() -> Non
             return 2
 
         # [marj:threads]
-        # {_RECORD}
+        # {record}
         """
     )
 
@@ -204,27 +212,30 @@ def test_a_new_id_is_three_lowercase_letters_and_digits() -> None:
 
 
 @pytest.mark.parametrize(
-    ("text", "selected", "expected"),
+    ("text", "selected", "expected", "quote"),
     [
         (
             "We drop the row here.\n",
             "the row",
             "We drop <!--[marj:k7q]-->the row<!--[/marj:k7q]--> here.\n",
+            "",
         ),
         (
             "- drop the row\n",
             "drop the row",
             "- <wbr><!--[marj:k7q] wbr-->drop the row<!--[/marj:k7q]-->\n",
+            "",
         ),
         (
             "```py\nx = 1\n```\n",
             "x = 1",
             "<!--[marj:k7q]:-->\n```py\nx = 1\n```\n<!--[/marj:k7q]:-->\n",
+            r', "quote": {"exact": "x = 1", "prefix": "```py\n", "suffix": "\n```\n", "start": 6}',
         ),
     ],
 )
 def test_markdown_markers_are_written_with_the_marj_key_and_no_spaces(
-    text: str, selected: str, expected: str
+    text: str, selected: str, expected: str, quote: str
 ) -> None:
     start = text.index(selected)
 
@@ -239,7 +250,7 @@ def test_markdown_markers_are_written_with_the_marj_key_and_no_spaces(
         comment_id="k7q",
     )
 
-    record = '{"id": "k7q", "author": "a", "at": "2026-11-19T19:40:00Z", "body": "b"}'
+    record = f'{{"id": "k7q", "author": "a", "at": "2026-11-19T19:40:00Z", "body": "b"{quote}}}'
     assert edits.apply(text, result.edits) == f"{expected}\n<!-- [marj:threads]\n{record}\n-->\n"
 
 

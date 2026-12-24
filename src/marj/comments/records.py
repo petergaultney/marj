@@ -57,7 +57,7 @@ def read(
     return tuple(comments), tuple(resolutions), errors
 
 
-_COMMENT_FIELDS: ty.Final = frozenset({"id", "author", "at", "body", "re", "span", "by"})
+_COMMENT_FIELDS: ty.Final = frozenset({"id", "author", "at", "body", "re", "span", "by", "quote"})
 
 
 _RESOLUTION_FIELDS: ty.Final = frozenset({"resolves", "author", "at"})
@@ -123,6 +123,14 @@ def _record(obj: object, offset: int) -> model.Comment | model.Resolution | mode
     if span is not None and re_ is None:
         return _record_error(offset, f"comment {comment_id} has a `span` but answers no comment")
 
+    quote = _quote(obj["quote"]) if "quote" in obj else None
+    if "quote" in obj and quote is None:
+        return _record_error(
+            offset, f"comment {comment_id}'s `quote` is not exact, prefix, suffix and start"
+        )
+    if quote is not None and re_ is not None:
+        return _record_error(offset, f"comment {comment_id} has a `quote` but starts no thread")
+
     return model.Comment(
         id=comment_id,
         author=author,
@@ -130,10 +138,24 @@ def _record(obj: object, offset: int) -> model.Comment | model.Resolution | mode
         body=body,
         re=re_,
         span=(span[0], span[1]) if span is not None else None,
+        quote=quote,
         by_lemon=obj.get("by") == "lemon",  # any other value, or none, is a person's
         offset=offset,
         extra={k: v for k, v in obj.items() if k not in _COMMENT_FIELDS},
     )
+
+
+def _quote(value: object) -> model.Quote | None:
+    if not isinstance(value, dict):
+        return None
+
+    exact, prefix, suffix = (value.get(name) for name in ("exact", "prefix", "suffix"))
+    start = value.get("start")
+    if not (isinstance(exact, str) and isinstance(prefix, str) and isinstance(suffix, str)):
+        return None
+    if not exact or not isinstance(start, int) or isinstance(start, bool) or start < 0:
+        return None
+    return model.Quote(exact, prefix, suffix, start)
 
 
 def _is_span(value: object) -> bool:

@@ -5,7 +5,7 @@ import re
 import typing as ty
 from collections import abc
 
-from . import model, parse, threads
+from . import model, parse, passages, threads
 
 _LINE_END: ty.Final = re.compile(r"\r\n|\r|\n")
 _EXCERPT_LINES: ty.Final = 12
@@ -136,6 +136,7 @@ def _comment_text(node: model.Node, depth: int, unanswered: bool) -> list[str]:
     marks = [
         *([f"re {comment.re}"] if comment.re else []),
         *([f"about chars {comment.span[0]}-{comment.span[1]}"] if comment.span else []),
+        *([f"about {passages.quoted(comment.quote)}"] if comment.quote else []),
         comment.at,
         *(["resolved"] if node.resolved else []),
         *(["UNANSWERED"] if unanswered else []),

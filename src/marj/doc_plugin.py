@@ -15,7 +15,7 @@ import typing as ty
 from collections import abc
 
 from . import doc_plugin_comment, doc_plugin_keys, doc_plugin_write, signature
-from .comments import edits, model, parse, threads
+from .comments import edits, model, parse, passages, threads
 
 _HELLO: ty.Final = b"lemonaid-doc-plugin 1\n"
 _COMMENT_LIMIT: ty.Final = 4000
@@ -70,14 +70,17 @@ def _yield_thread_lines(
         yield f"gist {_gist(waiting[-1] if waiting else latest)}"
         shown = "\n\n".join(_text(c) for c in (waiting or [latest]))
         yield from (f"text {line}" for line in shown.split("\n"))
-        yield from _yield_whole_thread(thread, nodes)
+        yield from _yield_whole_thread(text, thread, nodes)
 
 
-def _yield_whole_thread(thread: model.Thread, nodes: list[model.Node]) -> abc.Iterator[str]:
+def _yield_whole_thread(
+    text: str, thread: model.Thread, nodes: list[model.Node]
+) -> abc.Iterator[str]:
     """What a reader that shows the whole thread needs: the passage it is on, whether it is
     resolved, and every comment, in the order the thread reads."""
     if thread.anchor is not None:
-        yield f"span {thread.anchor.start} {thread.anchor.end}"
+        start, end = passages.span(text, thread.anchor, thread.root.comment)
+        yield f"span {start} {end}"
     if thread.root.resolved:
         yield "resolved"
     for node in nodes:
@@ -119,6 +122,8 @@ def _shortened(said: str) -> str:
 
 def _text(comment: model.Comment) -> str:
     about = f"re {comment.re}" if comment.re else "new thread"
+    if comment.quote:
+        about += f", about {passages.quoted(comment.quote)}"
     return (
         f"{_one_line(comment.author)} [{comment.id}, {about}]:\n{_shortened(comment.body.strip())}"
     )

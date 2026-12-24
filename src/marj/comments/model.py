@@ -80,6 +80,15 @@ class Anchor(ty.NamedTuple):
     closing: tuple[int, int] | None
 
 
+class Quote(ty.NamedTuple):
+    """Words within a thread's anchored text, as they were when the comment was written."""
+
+    exact: str
+    prefix: str  # a little of the anchored text before them
+    suffix: str  # and after them
+    start: int  # how far into the anchored text they started
+
+
 @dataclasses.dataclass(frozen=True)
 class Comment:
     id: str
@@ -88,6 +97,7 @@ class Comment:
     body: str
     re: str | None = None
     span: tuple[int, int] | None = None
+    quote: Quote | None = None  # what a thread is about, when its anchor had to cover more
     by_lemon: bool = False  # `"by": "lemon"`, which `marj comments` writes; else a person's
     offset: int = 0  # where the record's line starts
     extra: dict[str, ty.Any] = dataclasses.field(default_factory=dict)

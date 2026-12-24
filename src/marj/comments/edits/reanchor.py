@@ -3,7 +3,7 @@ range, as small edits so an editor keeps its cursor and marks. Only the editor o
 since markers are hidden there and moving them by hand is the only other way."""
 
 from .. import kinds, model, parse
-from . import _write
+from . import _rename, _write
 from ._edit import apply
 from .strip import check_markers
 
@@ -40,6 +40,12 @@ def reanchor(
         without, to_without(start), to_without(end), _write.writable(without, kind), comment_id
     )
     edits = removed + [model.Edit(to_original(e.start), to_original(e.end), e.text) for e in placed]
+    if root.quote:  # words of the text the thread was on before
+        edits += [
+            _rename.record_edit(text, kind, line, {}, without=("quote",))
+            for line in parse.record_lines(text, kind)
+            if line.offset == root.offset
+        ]
     moved = parse.parse(apply(text, edits), kind)
     if moved.anchor(comment_id) is None or len(moved.comments) != len(doc.comments):
         raise ValueError(

@@ -105,7 +105,8 @@ def f():
   code blocks wherever a CommonMark parser finds them, in lists and quotes too) are
   text, not markers. A Python marker is a whole line in the file as written, so a comment after a
   string's closing quotes is code. A selection that starts or ends inside code grows to
-  cover it. Around a fenced block, each marker takes a line of its own, so the fence
+  cover it, and the comment's record keeps the words selected (`quote`, below), so a
+  reader can still show which they were. Around a fenced block, each marker takes a line of its own, so the fence
   still starts its line, and a point at or inside a fence goes on its own line before
   it. A closing fence may be longer than the opening one.
 - A Python marker never goes inside a string that spans lines or after a backslash
@@ -208,11 +209,16 @@ or a text element is text.
 | Record | Fields |
 |---|---|
 | Comment | `id`, `author`, `at` (ISO 8601, with a UTC offset of zero), `body` (Markdown), and `"by": "lemon"` on a comment `marj comments` wrote; a comment without it is a person's |
+| New thread | a comment, and when its anchor covers more than the words selected, `quote`: the words (`exact`), up to 32 characters of the anchored text on each side of them (`prefix`, `suffix`), and how far into it they started (`start`) |
 | Reply | a comment with `re`, the id of the comment it answers, and optionally `span`: `[start, end]`, a range of characters in that comment's body |
 | Resolution | `resolves`, `author`, `at` |
 
 - A comment without `re` starts a thread, and its anchor has its id. A thread whose anchor
   is gone is an *orphan*.
+- A thread with a `quote` is about those words: the copy of them in the anchored text
+  whose surroundings are most like `prefix` and `suffix`, then the nearest to `start`. It
+  is about all of the anchored text once no copy has anything of those surroundings.
+  Moving the thread's anchor drops its `quote`.
 - A resolution closes the comment it names and every reply below it.
 - Readers keep fields they don't know.
 - Records are only appended, except by `strip` and by deleting a comment, which only the
